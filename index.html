@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="theme-color" content="#0a0a0a"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="MARK"/>
+  <title>MARK — Watermark Studio</title>
+  <link rel="manifest" href="manifest.json"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:#0a0a0a;overflow:hidden}
+    body{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;color:#f0ece3}
+    #app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+    .topbar{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;border-bottom:1px solid #1a1a1a;flex-shrink:0}
+    .logo{font-size:18px;font-weight:800;letter-spacing:.15em;color:#fff}
+    .sub{font-size:10px;color:#333;flex:1}
+    .addbtn{background:#c9a96e;color:#000;border:none;padding:9px 18px;border-radius:20px;font-size:14px;font-weight:700;cursor:pointer}
+    .tabs{display:flex;border-bottom:1px solid #1a1a1a;flex-shrink:0}
+    .tab{flex:1;padding:13px 8px;background:transparent;border:none;color:#444;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;font-family:inherit}
+    .tab.on{color:#c9a96e;border-bottom-color:#c9a96e}
+    .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .pane{padding:16px}
+    .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:52px 20px;text-align:center;border:2px dashed #1e1e1e;border-radius:14px;cursor:pointer;margin-bottom:16px}
+    .ei{font-size:48px;margin-bottom:16px}
+    .et{font-size:16px;color:#555;margin-bottom:8px;font-weight:600}
+    .es{font-size:12px;color:#333;line-height:1.6}
+    .pvlabel{font-size:11px;margin-bottom:8px;min-height:18px}
+    .ok{color:#4a9a4a}.wait{color:#888}.err{color:#a94a4a}
+    .pvimg{width:100%;border-radius:10px;object-fit:contain;max-height:58vw;border:1px solid #1a1a1a;display:block}
+    .pvph{width:100%;height:140px;border-radius:10px;border:1px solid #1a1a1a;display:flex;align-items:center;justify-content:center;color:#444;font-size:13px}
+    .tstrip{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch;margin:12px 0 16px}
+    .tw{position:relative;flex-shrink:0;cursor:pointer}
+    .th{width:72px;height:72px;object-fit:cover;border-radius:8px;display:block;border:2px solid #1a1a1a}
+    .th.on{border-color:#c9a96e}.th.loading{opacity:.5}
+    .tbadge{position:absolute;bottom:3px;left:3px;background:rgba(0,0,0,.85);color:#4a9a4a;font-size:9px;padding:1px 5px;border-radius:3px;max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tbadge.bad{color:#a94a4a}
+    .trm{position:absolute;top:-5px;right:-5px;width:20px;height:20px;background:#333;border:none;color:#aaa;border-radius:50%;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+    .applybtn{width:100%;padding:17px;background:#c9a96e;color:#000;border:none;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;margin-bottom:20px;font-family:inherit}
+    .applybtn:disabled{opacity:.45}
+    .slabel{font-size:10px;color:#4a7a4a;letter-spacing:.1em;margin-bottom:10px}
+    .ogrid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+    .ow{position:relative}
+    .oth{width:100px;height:100px;object-fit:cover;border-radius:8px;display:block}
+    .osave{display:block;background:rgba(0,0,0,.8);color:#aaa;text-align:center;padding:4px 0;font-size:10px;text-decoration:none;border-radius:0 0 8px 8px}
+    .dlall{width:100%;padding:14px;background:transparent;color:#c9a96e;border:1px solid #c9a96e;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+    .sg{margin-bottom:26px}
+    .sl{font-size:9px;letter-spacing:.16em;color:#444;margin-bottom:10px}
+    .srow{display:flex;justify-content:space-between;margin-bottom:10px}
+    .sv{font-size:11px;color:#666}
+    .tinput{width:100%;background:#111;border:1px solid #222;border-radius:10px;padding:14px;color:#f0ece3;font-size:15px;outline:none;font-family:inherit}
+    input[type=range]{width:100%;accent-color:#c9a96e;height:28px}
+    .crow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+    .cdot{width:36px;height:36px;border-radius:50%;cursor:pointer;border:2px solid #2a2a2a;flex-shrink:0;transition:transform .1s}
+    .cdot.on{border-color:#c9a96e;transform:scale(1.15)}
+    input[type=color]{width:36px;height:36px;border-radius:50%;border:2px solid #2a2a2a;cursor:pointer;padding:0;background:none}
+    .mrow{display:flex;gap:8px;margin-bottom:10px}
+    .mbtn{flex:1;padding:12px 8px;border:1px solid #222;border-radius:10px;background:#111;color:#555;font-size:13px;cursor:pointer;font-family:inherit}
+    .mbtn.on{background:#c9a96e;color:#000;font-weight:700;border-color:#c9a96e}
+    .strig{width:100%;padding:14px;background:#111;border:1px solid #1e1e1e;border-radius:10px;color:#aaa;font-size:14px;text-align:left;cursor:pointer;font-family:inherit;display:flex;justify-content:space-between}
+    .hint{font-size:11px;color:#333;line-height:1.7;margin-top:6px}
+    .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+    .scard{padding:14px 10px;background:#111;border:1px solid #1e1e1e;border-radius:10px;text-align:center;cursor:pointer;font-family:inherit;color:#555;font-size:12px;border-bottom:2px solid transparent}
+    .scard.on{border-color:#c9a96e;color:#c9a96e;background:#161616}
+    .scard .si{font-size:18px;margin-bottom:4px}
+    .trow2{display:flex;gap:10px}
+    .tbtn{padding:12px 22px;border:1px solid #222;border-radius:10px;background:#111;color:#555;font-size:14px;cursor:pointer;font-family:inherit}
+    .tbtn.on{background:#c9a96e;color:#000;font-weight:700;border-color:#c9a96e}
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99}
+    .sheet{position:fixed;bottom:0;left:0;right:0;z-index:100;background:#111;border-radius:20px 20px 0 0;padding:12px 0 calc(40px + env(safe-area-inset-bottom));max-height:75vh;overflow-y:auto}
+    .shandle{width:40px;height:4px;background:#333;border-radius:2px;margin:0 auto 14px}
+    .shdr{display:flex;align-items:center;justify-content:space-between;padding:0 16px 12px;border-bottom:1px solid #1a1a1a}
+    .shtit{font-size:14px;font-weight:700;color:#888}
+    .shx{background:none;border:none;color:#555;font-size:20px;cursor:pointer;padding:4px 10px}
+    .shitem{display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px;background:transparent;border:none;border-bottom:1px solid #151515;color:#aaa;font-size:15px;text-align:left;cursor:pointer;font-family:inherit;border-left:3px solid transparent}
+    .shitem.on{color:#c9a96e;border-left-color:#c9a96e}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="logo">MARK</div>
+    <div class="sub">Watermark Studio</div>
+    <button class="addbtn" onclick="document.getElementById('fi').click()">+ Add Photos</button>
+    <input id="fi" type="file" multiple accept="image/*" class="hidden"/>
+  </div>
+  <div class="tabs">
+    <button class="tab on" id="tphotos" onclick="gotoTab('photos')">📷 Photos</button>
+    <button class="tab" id="tsettings" onclick="gotoTab('settings')">⚙️ Settings</button>
+  </div>
+  <div class="scroll">
+    <div class="pane" id="pphotos">
+      <div class="empty" id="pempty" onclick="document.getElementById('fi').click()">
+        <div class="ei">👟</div>
+        <div class="et">Tap to add sneaker photos</div>
+        <div class="es">AI detects shot type — side, front, top-down, heel, sole, detail, handheld — and places the watermark exactly like @shopmainstreetsneakers</div>
+      </div>
+      <div id="pprev" class="hidden">
+        <div class="pvlabel" id="pvlabel"></div>
+        <img id="pvimg" class="pvimg hidden" src="" alt=""/>
+        <div id="pvph" class="pvph">Generating…</div>
+      </div>
+      <div class="tstrip hidden" id="tstrip"></div>
+      <button class="applybtn hidden" id="applybtn" onclick="processAll()">Apply Watermarks</button>
+      <div id="pouts" class="hidden">
+        <div class="slabel">✓ Watermarked — tap each to save or download all</div>
+        <div class="ogrid" id="ogrid"></div>
+        <button class="dlall" onclick="dlAll()">↓ Download All</button>
+      </div>
+    </div>
+    <div class="pane hidden" id="psettings">
+      <div class="sg"><div class="sl">WATERMARK TEXT</div><input class="tinput" id="wtxt" value="@shopmainstreetsneakers" oninput="onSC()"/></div>
+      <div class="sg">
+        <div class="sl">PLACEMENT</div>
+        <div class="mrow">
+          <button class="mbtn on" id="mauto" onclick="setMode('auto')">✦ Auto (AI)</button>
+          <button class="mbtn" id="mmanual" onclick="setMode('manual')">Manual</button>
+        </div>
+        <div id="ahint" class="hint">AI analyzes each photo and places the watermark per shot type — matches @shopmainstreetsneakers positioning exactly.</div>
+        <div id="sgrid" class="sgrid hidden"></div>
+      </div>
+      <div class="sg"><div class="srow"><div class="sl">OPACITY</div><div class="sv" id="opv">85%</div></div><input type="range" min="20" max="100" value="85" id="opsl" oninput="onSC()"/></div>
+      <div class="sg"><div class="srow"><div class="sl">SIZE</div><div class="sv" id="szv">4%</div></div><input type="range" min="2" max="12" step="0.5" value="4" id="szsl" oninput="onSC()"/></div>
+      <div class="sg">
+        <div class="sl">COLOR</div>
+        <div class="crow">
+          <div class="cdot on" style="background:#fff" data-c="#ffffff" onclick="setColor('#ffffff')"></div>
+          <div class="cdot" style="background:#000" data-c="#000000" onclick="setColor('#000000')"></div>
+          <div class="cdot" style="background:#e0e0e0" data-c="#e0e0e0" onclick="setColor('#e0e0e0')"></div>
+          <div class="cdot" style="background:#c9a96e" data-c="#c9a96e" onclick="setColor('#c9a96e')"></div>
+          <div class="cdot" style="background:#ff4444" data-c="#ff4444" onclick="setColor('#ff4444')"></div>
+          <div class="cdot" style="background:#44aaff" data-c="#44aaff" onclick="setColor('#44aaff')"></div>
+          <input type="color" value="#ffffff" id="cCustom" oninput="setColor(this.value)"/>
+        </div>
+      </div>
+      <div class="sg"><div class="sl">FONT</div><button class="strig" onclick="openSheet('font')"><span id="flabel">Helvetica</span><span>›</span></button></div>
+      <div class="sg"><div class="sl">STYLE</div><div class="trow2"><button class="tbtn" id="bbold" onclick="toggleS('bold')">Bold</button><button class="tbtn on" id="bshadow" onclick="toggleS('shadow')">Shadow</button></div></div>
+    </div>
+  </div>
+</div>
+<div class="overlay hidden" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet hidden" id="sheet">
+  <div class="shandle"></div>
+  <div class="shdr"><div class="shtit" id="shtit"></div><button class="shx" onclick="closeSheet()">✕</button></div>
+  <div id="shbody"></div>
+</div>
+<script>
+// Shot type metadata — labels/icons only
+// Actual x/y placement comes from AI per-photo
+const PL = {
+  side_profile: {label:"Side Profile",  icon:"👟"},
+  front_facing: {label:"Front Facing",  icon:"⬆️"},
+  top_down:     {label:"Top Down",      icon:"🔽"},
+  back_heel:    {label:"Back / Heel",   icon:"↩️"},
+  sole_bottom:  {label:"Sole / Bottom", icon:"⬇️"},
+  detail_macro: {label:"Detail / Macro",icon:"🔍"},
+  handheld:     {label:"Hand-held",     icon:"✋"},
+};
+const VALID_TYPES = Object.keys(PL);
+// Fallback placements — verified from correct reference outputs
+const PL_FB = {
+  side_profile: {x:.19, y:.41, anchor:"left"},
+  front_facing: {x:.50, y:.345, anchor:"center"},
+  top_down:     {x:.50, y:.305, anchor:"center"},
+  back_heel:    {x:.50, y:.335, anchor:"center"},
+  sole_bottom:  {x:.50, y:.325, anchor:"center"},
+  detail_macro: {x:.50, y:.155, anchor:"center"},
+  handheld:     {x:.06, y:.330, anchor:"left"},
+};
+
+const FONTS = [
+  {css:"'Helvetica Neue',Arial,sans-serif",label:"Helvetica"},
+  {css:"Georgia,serif",label:"Georgia"},
+  {css:"'Courier New',monospace",label:"Courier"},
+  {css:"'Arial Black',sans-serif",label:"Arial Black"},
+  {css:"Impact,sans-serif",label:"Impact"},
+];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let imgs=[], processed=[], pidx=0;
+let S={text:"@shopmainstreetsneakers",opacity:85,fontSize:4,color:"#ffffff",font:FONTS[0].css,bold:false,shadow:true,autoPlace:true,manualPos:"side_profile"};
+
+// Build manual shot grid
+(()=>{
+  const g=document.getElementById("sgrid");
+  VALID_TYPES.forEach(key=>{
+    const v=PL[key], btn=document.createElement("button");
+    btn.className="scard"+(S.manualPos===key?" on":"");
+    btn.id="sc_"+key;
+    btn.innerHTML=`<div class="si">${v.icon}</div><div>${v.label}</div>`;
+    btn.onclick=()=>{
+      S.manualPos=key;
+      document.querySelectorAll(".scard").forEach(b=>b.classList.remove("on"));
+      btn.classList.add("on");
+      refreshAll();
+    };
+    g.appendChild(btn);
+  });
+})();
+
+// ── Watermark ──────────────────────────────────────────────────────────────
+function plFor(img){
+  // In auto mode: use AI-computed placement stored on the image
+  if(S.autoPlace && img.placement) return img.placement;
+  // In manual mode: use fallback coordinates for selected shot type
+  return PL_FB[S.manualPos] || PL_FB.side_profile;
+}
+
+function applyWM(el, pl){
+  const c=document.createElement("canvas");
+  c.width=el.naturalWidth; c.height=el.naturalHeight;
+  const ctx=c.getContext("2d");
+  ctx.drawImage(el,0,0);
+  const fs=Math.round((S.fontSize/100)*Math.min(c.width,c.height));
+  ctx.font=`${S.bold?"bold ":""}${fs}px ${S.font}`;
+  ctx.textAlign=pl.anchor;
+  ctx.textBaseline="middle";
+  const x=c.width*pl.x, y=c.height*pl.y;
+  if(S.shadow){
+    ctx.globalAlpha=(S.opacity/100)*.85;
+    ctx.strokeStyle="rgba(0,0,0,.8)";
+    ctx.lineWidth=fs*.09; ctx.lineJoin="round";
+    ctx.strokeText(S.text,x,y);
+  }
+  ctx.globalAlpha=S.opacity/100;
+  ctx.fillStyle=S.color;
+  ctx.fillText(S.text,x,y);
+  return c.toDataURL("image/jpeg",.93);
+}
+
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src;})}
+
+function toB64(el,maxPx=600){
+  const r=Math.min(maxPx/el.naturalWidth,maxPx/el.naturalHeight,1);
+  const w=Math.round(el.naturalWidth*r),h=Math.round(el.naturalHeight*r);
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  c.getContext("2d").drawImage(el,0,0,w,h);
+  return c.toDataURL("image/jpeg",.75).split(",")[1];
+}
+
+// ── AI detection + placement via /api/detect proxy ────────────────────────
+// Returns {shotType, x, y, anchor} — placement tailored to this specific photo
+async function detectPlacement(el){
+  try{
+    const resp = await fetch("/api/detect",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({imageBase64:toB64(el)})
+    });
+    if(!resp.ok) throw new Error("proxy "+resp.status);
+    const d = await resp.json();
+    if(d.shotType && VALID_TYPES.includes(d.shotType) && d.x !== undefined){
+      console.log(`AI: ${d.shotType} x=${d.x} y=${d.y} anchor=${d.anchor}`);
+      return { shotType: d.shotType, x: d.x, y: d.y, anchor: d.anchor };
+    }
+    throw new Error("unexpected response: "+JSON.stringify(d));
+  }catch(e){
+    console.warn("AI failed, using pixel fallback:", e.message);
+    const shotType = pixelFallback(el);
+    return { shotType, ...PL_FB[shotType] };
+  }
+}
+
+// Last-resort pixel heuristic (only used if API completely fails)
+function pixelFallback(el){
+  const c=document.createElement("canvas");c.width=80;c.height=80;
+  const ctx=c.getContext("2d");ctx.drawImage(el,0,0,80,80);
+  const d=ctx.getImageData(0,0,80,80).data;
+  const ar=el.naturalWidth/el.naturalHeight;
+  function lum(x0,y0,x1,y1){let s=0,n=0;for(let y=y0;y<y1;y+=3)for(let x=x0;x<x1;x+=3){const i=(y*80+x)*4;s+=(d[i]*.3+d[i+1]*.59+d[i+2]*.11);n++;}return s/n;}
+  const top=lum(0,0,80,27),mid=lum(0,27,80,53),bot=lum(0,53,80,80);
+  const lft=lum(0,0,27,80),rgt=lum(53,0,80,80);
+  if(ar<0.8){
+    if(bot>top+15) return"side_profile";
+    if(top<50&&mid>top+10) return"back_heel";
+    return"front_facing";
+  }
+  if(ar>1.4) return"handheld";
+  if(top<35&&bot<35&&mid<35) return"detail_macro";
+  if(Math.abs(lft-rgt)<12) return"top_down";
+  return"side_profile";
+}
+
+// ── File handling ──────────────────────────────────────────────────────────
+document.getElementById("fi").addEventListener("change",e=>{handleFiles(e.target.files);e.target.value="";});
+
+async function handleFiles(files){
+  const valid=Array.from(files).filter(f=>f.type.startsWith("image/"));
+  if(!valid.length)return;
+  document.getElementById("pempty").classList.add("hidden");
+  document.getElementById("pprev").classList.remove("hidden");
+  document.getElementById("tstrip").classList.remove("hidden");
+  document.getElementById("pouts").classList.add("hidden");
+  processed=[];
+  gotoTab("photos");
+
+  for(const file of valid){
+    const id=Math.random().toString(36).slice(2);
+    const url=URL.createObjectURL(file);
+    const img={id,url,name:file.name,el:null,shotType:null,analyzing:true,preview:null,error:false};
+    imgs.push(img);
+    renderThumbs();
+
+    const el=await loadImg(url);
+    img.el=el;
+
+    detectPlacement(el).then(result=>{
+      img.shotType  = result.shotType;
+      img.placement = { x: result.x, y: result.y, anchor: result.anchor, landmark: result.landmark||'' };
+      img.analyzing = false;
+      img.preview   = applyWM(el, plFor(img));
+      renderThumbs();
+      if((imgs[pidx]?.id===id)||imgs.length===1){
+        if(imgs.length===1)pidx=0;
+        renderPreview();
+      }
+    }).catch(()=>{
+      img.analyzing = false; img.error = true;
+      img.shotType  = "side_profile";
+      img.placement = PL_FB.side_profile;
+      img.preview   = applyWM(el, plFor(img));
+      renderThumbs(); renderPreview();
+    });
+  }
+  updBtn();
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderThumbs(){
+  const strip=document.getElementById("tstrip");strip.innerHTML="";
+  imgs.forEach((img,i)=>{
+    const wrap=document.createElement("div");wrap.className="tw";
+    const th=document.createElement("img");
+    th.className="th"+(i===pidx?" on":"")+(img.analyzing?" loading":"");
+    th.src=img.url;
+    th.onclick=()=>{pidx=i;renderThumbs();renderPreview();};
+    wrap.appendChild(th);
+
+    const badge=document.createElement("div");
+    badge.className="tbadge"+(img.error?" bad":"");
+    badge.textContent=img.analyzing?"…":img.error?"fallback":(PL[img.shotType]?.label||"?");
+    wrap.appendChild(badge);
+
+    const rm=document.createElement("button");rm.className="trm";rm.textContent="×";
+    rm.onclick=e=>{
+      e.stopPropagation();
+      imgs=imgs.filter(x=>x.id!==img.id);
+      if(pidx>=imgs.length)pidx=Math.max(0,imgs.length-1);
+      processed=[];
+      if(!imgs.length){
+        document.getElementById("pempty").classList.remove("hidden");
+        document.getElementById("pprev").classList.add("hidden");
+        document.getElementById("tstrip").classList.add("hidden");
+        document.getElementById("pouts").classList.add("hidden");
+      }
+      renderThumbs();renderPreview();
+    };
+    wrap.appendChild(rm);
+    strip.appendChild(wrap);
+  });
+  updBtn();
+}
+
+function renderPreview(){
+  const img=imgs[pidx]||imgs[0];if(!img)return;
+  const lbl=document.getElementById("pvlabel");
+  const pvi=document.getElementById("pvimg");
+  const pvph=document.getElementById("pvph");
+  if(img.analyzing){
+    lbl.innerHTML='<span class="wait">⟳ AI analyzing shot type…</span>';
+    pvi.classList.add("hidden");pvph.classList.remove("hidden");pvph.textContent="Detecting…";
+  }else if(img.preview){
+    const label=PL[img.shotType]?.label||img.shotType;
+    lbl.innerHTML=img.error
+      ?`<span class="err">⚠ AI unavailable — used fallback: ${label}</span>`
+      :`<span class="ok">✓ ${label} — ${img.placement?.landmark||"watermark placed"}</span>`;
+    pvi.src=img.preview;
+    pvi.classList.remove("hidden");pvph.classList.add("hidden");
+  }
+  updBtn();
+}
+
+function refreshAll(){
+  imgs.forEach(img=>{if(img.el&&!img.analyzing)img.preview=applyWM(img.el,plFor(img));});
+  renderPreview();
+}
+
+function updBtn(){
+  const btn=document.getElementById("applybtn");
+  if(!imgs.length){btn.classList.add("hidden");return;}
+  btn.classList.remove("hidden");
+  const any=imgs.some(i=>i.analyzing);
+  btn.disabled=any;
+  btn.textContent=any?`Analyzing ${imgs.filter(i=>i.analyzing).length} photo(s)…`:`Apply to ${imgs.length} photo${imgs.length!==1?"s":""}`;
+}
+
+// ── Process & export ───────────────────────────────────────────────────────
+async function processAll(){
+  const btn=document.getElementById("applybtn");
+  btn.disabled=true;btn.textContent="Processing…";
+  processed=[];
+  for(const img of imgs){
+    if(!img.el)img.el=await loadImg(img.url);
+    processed.push({id:img.id,name:img.name,shotType:img.shotType,dataUrl:applyWM(img.el,plFor(img))});
+  }
+  btn.disabled=false;btn.textContent=`Apply to ${imgs.length} photo${imgs.length!==1?"s":""}`;
+  const grid=document.getElementById("ogrid");grid.innerHTML="";
+  processed.forEach(p=>{
+    const w=document.createElement("div");w.className="ow";
+    const im=document.createElement("img");im.src=p.dataUrl;im.className="oth";
+    const a=document.createElement("a");a.href=p.dataUrl;a.download=`wm_${p.name}`;
+    a.className="osave";a.textContent=`↓ ${PL[p.shotType]?.label||"Save"}`;
+    w.appendChild(im);w.appendChild(a);grid.appendChild(w);
+  });
+  document.getElementById("pouts").classList.remove("hidden");
+}
+
+function dlAll(){processed.forEach(p=>{const a=document.createElement("a");a.href=p.dataUrl;a.download=`wm_${p.name}`;a.click();});}
+
+// ── Settings ───────────────────────────────────────────────────────────────
+function onSC(){
+  S.text=document.getElementById("wtxt").value;
+  S.opacity=+document.getElementById("opsl").value;
+  S.fontSize=+document.getElementById("szsl").value;
+  document.getElementById("opv").textContent=S.opacity+"%";
+  document.getElementById("szv").textContent=S.fontSize+"%";
+  refreshAll();
+}
+function setColor(c){
+  S.color=c;
+  document.querySelectorAll(".cdot").forEach(d=>d.classList.toggle("on",d.dataset.c===c));
+  document.getElementById("cCustom").value=c;
+  refreshAll();
+}
+function setMode(m){
+  S.autoPlace=m==="auto";
+  document.getElementById("mauto").classList.toggle("on",S.autoPlace);
+  document.getElementById("mmanual").classList.toggle("on",!S.autoPlace);
+  document.getElementById("ahint").classList.toggle("hidden",!S.autoPlace);
+  document.getElementById("sgrid").classList.toggle("hidden",S.autoPlace);
+  refreshAll();
+}
+function toggleS(w){
+  if(w==="bold"){S.bold=!S.bold;document.getElementById("bbold").classList.toggle("on",S.bold);}
+  else{S.shadow=!S.shadow;document.getElementById("bshadow").classList.toggle("on",S.shadow);}
+  refreshAll();
+}
+function gotoTab(t){
+  document.getElementById("pphotos").classList.toggle("hidden",t!=="photos");
+  document.getElementById("psettings").classList.toggle("hidden",t!=="settings");
+  document.getElementById("tphotos").classList.toggle("on",t==="photos");
+  document.getElementById("tsettings").classList.toggle("on",t==="settings");
+}
+function openSheet(type){
+  const body=document.getElementById("shbody");body.innerHTML="";
+  document.getElementById("shtit").textContent="Choose Font";
+  FONTS.forEach(f=>{
+    const btn=document.createElement("button");
+    btn.className="shitem"+(S.font===f.css?" on":"");
+    btn.style.fontFamily=f.css;
+    btn.innerHTML=`<span>${f.label}</span>${S.font===f.css?"<span>✓</span>":""}`;
+    btn.onclick=()=>{S.font=f.css;document.getElementById("flabel").textContent=f.label;refreshAll();closeSheet();};
+    body.appendChild(btn);
+  });
+  document.getElementById("overlay").classList.remove("hidden");
+  document.getElementById("sheet").classList.remove("hidden");
+}
+function closeSheet(){
+  document.getElementById("overlay").classList.add("hidden");
+  document.getElementById("sheet").classList.add("hidden");
+}
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
